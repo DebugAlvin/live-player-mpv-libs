@@ -1,0 +1,44 @@
+# live-player-mpv-libs
+
+直播播放器 mpv 内核（`packages/jh_live_player_flv`）使用的预编译库，私有保存。替换 media_kit 自带的库，因为自带的 FFmpeg 6.0 不能播放 H.265 的 FLV。
+
+| 目录 | 内容 | 来源 | 许可证 |
+|---|---|---|---|
+| `media_kit_libs_ios_video` | `Mpv.xcframework`：arm64 真机、arm64 + x86_64 模拟器；mpv 0.42.0、FFmpeg 9.1 | [MPVKit 1.1.1](https://github.com/mpvkit/MPVKit/releases/tag/1.1.1) 的非 GPL 组件，合并成一个动态库 | LGPL 3 |
+| `media_kit_libs_android_video` | arm64-v8a、armeabi-v7a、x86_64；mpv 0.41、FFmpeg 9.0.1 | [libmpv-android-video-build 20260906](https://github.com/My-Responsitories/libmpv-android-video-build/releases/tag/20260906)，未改动 | LGPL 3 |
+| `build_ios` | iOS 库的下载与合并脚本 | 本仓库 | — |
+
+包装代码来自 [media_kit](https://github.com/media-kit/media-kit)（MIT）。许可证原文见各目录与 `licenses/`。
+
+## 使用
+
+```yaml
+dependency_overrides:
+  media_kit_libs_ios_video:
+    git: {url: <本仓库>, ref: <提交号>, path: media_kit_libs_ios_video}
+  media_kit_libs_android_video:
+    git: {url: <本仓库>, ref: <提交号>, path: media_kit_libs_android_video}
+```
+
+固定写提交号，不写分支名。换库后必须清理一次构建缓存（`flutter clean`），否则 Xcode 会继续使用旧库。
+
+## 重新生成 iOS 库
+
+```bash
+python3 -I build_ios/download.py build_ios/MPVKit-1.1.1-Package.swift <工作目录>
+cp build_ios/link.sh <工作目录>/ && zsh <工作目录>/link.sh out
+```
+
+再把 `out/Mpv.xcframework` 放进 `ios/Frameworks`：头文件从 `Headers/mpv` 移到 `Headers`，删除 `Modules`，执行 `strip -S -x`。
+
+## 上线前必须处理
+
+- **https 证书校验：** iOS 库关闭了校验（MPVKit 的补丁），自签证书也能播放。
+- **LGPL：** 需随 App 提供许可证说明与对应源码获取方式，并确认与 App Store 条款的关系。
+- 安卓库尚未在真机上验证。
+
+## 安卓文件校验值（SHA-256）
+
+- arm64-v8a：`98df6410375cc7a4be7e6eff56f9ccd88fa52678973cc23bcf7e934ab8c8682d`
+- armeabi-v7a：`75ba2199848cd6224817320ddfabb7d7ea48fb4cfb1721b0090043d5a8a38602`
+- x86_64：`1caa6198de22808bd7f10fcff2923f5eb174cc42ef24569aeafb98c6597457a4`
