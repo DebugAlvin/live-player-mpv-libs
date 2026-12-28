@@ -4,7 +4,7 @@
 
 | 目录 | 内容 | 来源 | 许可证 |
 |---|---|---|---|
-| `media_kit_libs_ios_video` | `Mpv.xcframework`：arm64 真机、arm64 + x86_64 模拟器；mpv 0.42.0、FFmpeg 9.1 | [MPVKit 1.1.1](https://github.com/mpvkit/MPVKit/releases/tag/1.1.1) 的非 GPL 组件，合并成一个动态库 | LGPL 3 |
+| `media_kit_libs_ios_video` | `Mpv.xcframework`：arm64 真机、arm64 + x86_64 模拟器；mpv 0.42.0、FFmpeg 9.1 | [MPVKit 1.1.1](https://github.com/mpvkit/MPVKit/releases/tag/1.1.1) 的非 GPL 组件，裁掉用不到的部分后合并成一个动态库 | LGPL 3 |
 | `media_kit_libs_android_video` | arm64-v8a、armeabi-v7a、x86_64；mpv 0.41、FFmpeg 9.0.1 | [libmpv-android-video-build 20260906](https://github.com/My-Responsitories/libmpv-android-video-build/releases/tag/20260906)，未改动 | LGPL 3 |
 | `build_ios` | iOS 库的下载与合并脚本 | 本仓库 | — |
 
@@ -32,14 +32,34 @@ dependency_overrides:
 
 ```bash
 python3 -I build_ios/download.py build_ios/MPVKit-1.1.1-Package.swift <工作目录>
-cp build_ios/link.sh <工作目录>/ && zsh <工作目录>/link.sh out
+zsh build_ios/link.sh <工作目录> <输出目录>
 ```
 
-再把 `out/Mpv.xcframework` 放进 `ios/Frameworks`：头文件从 `Headers/mpv` 移到 `Headers`，删除 `Modules`，执行 `strip -S -x`。
+用 `<输出目录>/Mpv.xcframework` 替换 `media_kit_libs_ios_video/ios/Frameworks/Mpv.xcframework`。只需要 Xcode 和 Python 3。下载的文件都核对 SHA-256。
+
+### iOS 库裁掉了什么
+
+mpv 与 FFmpeg 的代码没有重新编译，仍是 MPVKit 的原版；只重新编译 FFmpeg 的 6 个登记文件（源码未改，清单由 `build_ios/trim/keep.txt` 生成），没登记的组件由链接器删除。
+
+| | 保留 |
+|---|---|
+| 解码 | H.264、H.265、AAC、MP3（含 VideoToolbox 硬解） |
+| 格式 | FLV、HLS、MP4 / MOV、MPEG-TS，以及上述编码的裸流 |
+| 协议 | http(s)、rtmp、rtmps、rtmpt(s)、file、data |
+
+- **其他编码（VP9、AV1、Opus 等）不能播放。** 实测 FLV 里的 Opus 没有声音但画面正常，VP9 有声音没有画面，都不崩溃。恢复方法见 `keep.txt` 开头；AV1 还要在 `link.sh` 的 `LIBS` 加回 `Libdav1d`。
+- MoltenVK、shaderc、libbluray、uchardet、lcms2、libdovi 换成了空实现（`build_ios/trim/stubs.c`），不能使用 Vulkan 输出、蓝光、ICC 色彩配置和杜比视界。
+- 只导出 `mpv_*` 函数，不再导出 `av_*`。
+
+组件与许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+### 切回裁剪前的 iOS 库
+
+把引用的提交号改回 `d1ae18ad55f76b56d47d812d836c79f0e7ac3957`，再执行 `flutter clean`。不要改写本仓库历史，否则旧提交会失效。
 
 ## 上线前必须处理
 
-- **https 证书校验：** iOS 库关闭了校验（MPVKit 的补丁），自签证书也能播放。
+- **https 证书校验：** iOS 库默认不校验（MPVKit 的补丁）。使用方必须设置 `tls-verify=yes` 和 `tls-ca-file`；设置后不可信的证书会被拒绝。
 - **LGPL：** 需随 App 提供许可证说明与对应源码获取方式，并确认与 App Store 条款的关系。
 - 安卓库尚未在真机上验证。
 

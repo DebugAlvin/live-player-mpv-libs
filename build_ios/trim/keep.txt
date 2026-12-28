@@ -1,0 +1,31 @@
+# FFmpeg 登记表中保留的组件（名称同 FFmpeg 源码中的 ff_<名称>）。
+# 没列出的组件不会进入 Mpv.framework。要恢复某种编码，把它的解码器、解析器和用到的 bsf
+# 一起加上再重新链接（如 VP9：vp9_decoder、vp9_parser、vp9_superframe_split_bsf），并实际播放验证。
+
+[libavcodec/allcodecs.c]
+aac_decoder aac_latm_decoder aac_at_decoder
+mp3float_decoder
+h264_decoder hevc_decoder
+
+[libavcodec/parsers.c]
+aac_parser aac_latm_parser mpegaudio_parser
+h264_parser hevc_parser
+
+[libavcodec/bitstream_filters.c]
+null_bsf extract_extradata_bsf aac_adtstoasc_bsf
+h264_mp4toannexb_bsf hevc_mp4toannexb_bsf
+
+[libavformat/allformats.c]
+flv_demuxer live_flv_demuxer
+hls_demuxer mov_demuxer mpegts_demuxer
+aac_demuxer mp3_demuxer h264_demuxer hevc_demuxer
+
+[libavformat/protocols.c]
+tcp_protocol tls_protocol http_protocol https_protocol httpproxy_protocol
+rtmp_protocol rtmps_protocol rtmpt_protocol rtmpts_protocol ffrtmphttp_protocol
+file_protocol data_protocol crypto_protocol
+
+[libavfilter/allfilters.c]
+asrc_abuffer asink_abuffer vsrc_buffer vsink_buffer
+af_aformat af_anull af_aresample af_atempo af_volume
+vf_format vf_null vf_scale vf_hflip vf_vflip vf_transpose vf_rotate vf_bwdif
