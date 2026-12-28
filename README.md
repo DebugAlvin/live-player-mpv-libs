@@ -1,6 +1,6 @@
 # live-player-mpv-libs
 
-直播播放器 mpv 内核（`packages/jh_live_player_flv`）使用的预编译库，私有保存。替换 media_kit 自带的库，因为自带的 FFmpeg 6.0 不能播放 H.265 的 FLV。
+直播播放器 mpv 内核（`packages/jh_live_player_flv`）使用的预编译库。替换 media_kit 自带的库，因为自带的 FFmpeg 6.0 不能播放 H.265 的 FLV。
 
 | 目录 | 内容 | 来源 | 许可证 |
 |---|---|---|---|
@@ -9,6 +9,12 @@
 | `build_ios` | iOS 库的下载与合并脚本 | 本仓库 | — |
 
 包装代码来自 [media_kit](https://github.com/media-kit/media-kit)（MIT）。许可证原文见各目录与 `licenses/`。
+
+## 许可证与源码
+
+- 二进制整体按 LGPL 3 分发，构建时未启用 GPL 选项。各组件的版本、许可证、源码地址与上游构建脚本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 源码从清单中列出的上游仓库按对应版本获取；iOS 库的合并步骤见下文“重新生成 iOS 库”。替换其中的组件后可用同样的步骤重新链接。
+- 使用本仓库二进制的 App 需要自行附上许可证说明与源码获取方式。
 
 ## 使用
 
